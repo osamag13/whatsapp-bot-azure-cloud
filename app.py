@@ -4,7 +4,7 @@ from flask import Flask, request, jsonify
 import requests
 from dotenv import load_dotenv
 
-from qa_data import get_reply, WELCOME_MESSAGE
+from llm_reply import get_llm_reply
 
 load_dotenv()
 
@@ -57,12 +57,13 @@ def receive_message():
         else:
             incoming_text = ""
 
-        if sender_number not in seen_senders:
-            seen_senders.add(sender_number)
-            send_whatsapp_message(sender_number, WELCOME_MESSAGE)
+        # NOTE: qa_data.py welcome message paused for now — pure LLM testing mode.
+        # if sender_number not in seen_senders:
+        #     seen_senders.add(sender_number)
+        #     send_whatsapp_message(sender_number, WELCOME_MESSAGE)
 
         if incoming_text:
-            reply_text = get_reply(incoming_text)
+            reply_text = get_llm_reply(incoming_text)
             send_whatsapp_message(sender_number, reply_text)
 
     except (KeyError, IndexError) as e:
