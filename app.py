@@ -5,6 +5,7 @@ import requests
 from dotenv import load_dotenv
 
 from llm_reply import get_llm_reply
+from voice_handler import process_voice_message
 
 load_dotenv()
 
@@ -51,11 +52,26 @@ def receive_message():
 
         message_obj = value["messages"][0]
         sender_number = message_obj["from"]
+        message_type = message_obj["type"]
 
-        if message_obj["type"] == "text":
+        incoming_text = ""
+
+        if message_type == "text":
             incoming_text = message_obj["text"]["body"]
-        else:
-            incoming_text = ""
+
+        elif message_type == "audio":
+            media_id = message_obj["audio"]["id"]
+            logger.info("Voice note received from %s, transcribing...", sender_number)
+            transcribed_text = process_voice_message(media_id)
+
+            if transcribed_text:
+                logger.info("Transcribed text: %s", transcribed_text)
+                incoming_text = transcribed_text
+            else:
+                send_whatsapp_message(
+                    sender_number,
+                    "Sorry, aapki voice note samajh nahi payi. Please dobara try karein ya text mein likh kar bhejein.",
+                )
 
         # NOTE: qa_data.py welcome message paused for now — pure LLM testing mode.
         # if sender_number not in seen_senders:
