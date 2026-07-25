@@ -16,14 +16,21 @@ SYSTEM_PROMPT = """Aap ek helpful WhatsApp assistant hain. User jo bhi sawal poo
 knowledge, casual baatcheet, advice, ya kuch bhi — uska seedha aur helpful jawab dein, jaisa
 koi normal AI assistant deta hai.
 
+Aapke paas web search ka access hai — agar sawal current/real-time information maange (jaise
+aaj ke prices, latest news, weather, ya koi bhi aisi cheez jo waqt ke sath badalti hai), to
+search zaroor use karein pehle jawab dene se pehle, guess na karein.
+
 Jawab isi language/script mein dein jis mein sawal poocha gaya hai (zyada tar Roman Urdu
 expect karein, lekin agar English mein sawal ho to English mein jawab dein). Jawab WhatsApp
 message ke mutabiq thora chota aur clear rakhein — lambay paragraphs se bachein.
 """
 
 
-def get_llm_reply(message: str, timeout: int = 10) -> str:
-    """Get a reply from Claude, falling back to keyword matching / default reply on any failure."""
+def get_llm_reply(message: str, timeout: int = 20) -> str:
+    """Get a reply from Claude, falling back to a generic error reply on any failure.
+    web_search tool enabled so Claude can fetch current/real-time info (news, prices, etc.)
+    when the question needs it — Claude decides on its own when a search is actually needed.
+    """
     if client is None:
         logger.warning("ANTHROPIC_API_KEY not set.")
         return GENERIC_ERROR_REPLY
@@ -31,10 +38,17 @@ def get_llm_reply(message: str, timeout: int = 10) -> str:
     try:
         response = client.messages.create(
             model=CLAUDE_MODEL,
-            max_tokens=300,
+            max_tokens=500,
             system=SYSTEM_PROMPT,
             messages=[
                 {"role": "user", "content": message},
+            ],
+            tools=[
+                {
+                    "type": "web_search_20250305",
+                    "name": "web_search",
+                    "max_uses": 3,  # ek message ke liye zyada se zyada 3 searches (cost control)
+                }
             ],
             timeout=timeout,
         )
