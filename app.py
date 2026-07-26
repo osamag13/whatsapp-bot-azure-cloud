@@ -55,6 +55,7 @@ def receive_message():
         message_type = message_obj["type"]
 
         incoming_text = ""
+        detected_language = None
 
         if message_type == "text":
             incoming_text = message_obj["text"]["body"]
@@ -62,10 +63,10 @@ def receive_message():
         elif message_type == "audio":
             media_id = message_obj["audio"]["id"]
             logger.info("Voice note received from %s, transcribing...", sender_number)
-            transcribed_text = process_voice_message(media_id)
+            transcribed_text, detected_language = process_voice_message(media_id)
 
             if transcribed_text:
-                logger.info("Transcribed text: %s", transcribed_text)
+                logger.info("Transcribed text: %s (language: %s)", transcribed_text, detected_language)
                 incoming_text = transcribed_text
             else:
                 send_whatsapp_message(
@@ -79,7 +80,7 @@ def receive_message():
         #     send_whatsapp_message(sender_number, WELCOME_MESSAGE)
 
         if incoming_text:
-            reply_text = get_llm_reply(incoming_text)
+            reply_text = get_llm_reply(incoming_text, language_hint=detected_language)
             send_whatsapp_message(sender_number, reply_text)
 
     except (KeyError, IndexError) as e:
